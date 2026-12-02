@@ -70,6 +70,9 @@ export function UploadZone({
 
   return (
     <div
+      onClick={(e) => {
+        if (!disabled && e.target !== inputRef.current) inputRef.current?.click();
+      }}
       onDragOver={(e) => {
         e.preventDefault();
         if (!disabled) setDragging(true);
@@ -86,6 +89,7 @@ export function UploadZone({
         'flex flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed text-center transition-colors',
         compact ? 'p-4' : 'px-4 py-10 sm:py-14',
         dragging ? 'border-accent bg-accent-soft' : 'border-border bg-surface',
+        !disabled && 'cursor-pointer',
         disabled && 'opacity-60',
         simplified && 'upload-zone-main',
       )}
@@ -122,7 +126,10 @@ export function UploadZone({
       <button
         type="button"
         disabled={disabled}
-        onClick={() => inputRef.current?.click()}
+        onClick={(e) => {
+          e.stopPropagation();
+          inputRef.current?.click();
+        }}
         aria-describedby={descId}
         className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-accent px-5 text-sm font-medium text-accent-fg shadow-sm hover:bg-accent-hover disabled:opacity-50"
       >
@@ -131,6 +138,7 @@ export function UploadZone({
       <input
         ref={inputRef}
         type="file"
+        disabled={disabled}
         className="sr-only"
         tabIndex={-1}
         aria-hidden
