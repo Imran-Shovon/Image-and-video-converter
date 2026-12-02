@@ -10,6 +10,11 @@ Components shipped to the browser in the production build. Full licence texts ar
 | @jsquash/jpeg, webp, avif, png, oxipng, resize | 1.6.0, 1.5.0, 2.1.1, 3.1.1, 2.3.0, 2.1.1 | Apache-2.0 | Wrap MozJPEG (IJG/BSD-3), libwebp (BSD-3), libavif + aom (BSD-2), squoosh PNG (Apache-2.0), OxiPNG (MIT), squoosh resize (Apache-2.0). |
 | gifenc | 1.0.3 | MIT | GIF encoder and colour quantizer (also used for PNG palette mode). |
 | imagetracerjs | 1.2.6 | Unlicense | Pixel-to-vector SVG tracing, used unmodified. https://github.com/jankovicsandras/imagetracerjs |
+| pdfjs-dist | 6.5.438 | Apache-2.0 | PDF rendering and text extraction. Worker, CMaps, fonts and WASM assets are self-hosted. |
+| pdf-lib | 1.17.1 | MIT | PDF creation and optimization. |
+| docx | 9.16.2 | MIT | Word DOCX export. |
+| fflate | 0.8.3 | MIT | Bounded DOCX ZIP parsing. |
+| cfb | 1.2.2 | Apache-2.0 | Legacy Word compound-file parsing. |
 | client-zip | 2.5.1 | MIT | |
 | onnxruntime-web | 1.30.0 | MIT | Runs the background-removal model (WebGPU execution provider). |
 | BiRefNet-lite model (onnx-community/BiRefNet_lite-ONNX, from ZhengPeng7/BiRefNet) | revision de15b22 | MIT | Model weights, served from `/models`. The graph is restructured (Concat/Split/Sum) without changing the weights. |

@@ -14,6 +14,8 @@ describe('sizes', () => {
     expect(sizeChange(1000, 250)).toMatchObject({ reductionPercent: 75, larger: false, label: '75% smaller' });
     expect(sizeChange(1000, 1120)).toMatchObject({ larger: true, label: '+12% larger' });
     expect(sizeChange(1000, 1000).label).toBe('Same size');
+    expect(sizeChange(15_600_000, 15_599_990).label).toBe('Less than 0.1% smaller');
+    expect(sizeChange(15_600_000, 15_600_010).label).toBe('Less than 0.1% larger');
   });
 
   it('formats and parses timecodes', () => {

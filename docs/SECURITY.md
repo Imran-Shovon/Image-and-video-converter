@@ -6,6 +6,8 @@ All processing happens in the user's browser. There is no upload endpoint, no se
 
 ## Input handling
 
+- **Documents.** PDF.js renders pages and extracts text without executing document scripts. Its worker, CMaps, fonts and WASM assets are self-hosted. Word markup is parsed in an inert XML document and never inserted into the page as HTML. DOCX archives must contain Word-specific entries; expanded size, entry count and individual entry sizes are bounded. Legacy DOC files must contain a valid Word stream; macros and embedded objects are never executed. Documents are limited to 25 MB, 100 PDF pages and 2 million text characters. Encrypted files are rejected. Strong PDF compression deliberately flattens pages; the UI explains the loss of text search, links and forms.
+
 - **Content sniffing, not extensions.** Files are identified by magic bytes (`src/lib/media/detect.ts`). The extension and browser-supplied MIME type are ignored; mismatches are shown to the user.
 - **Rejected inputs.** HLS playlists (`#EXTM3U`) and `ffconcat` lists are recognised and rejected, because they can make FFmpeg read other files. Uploaded content is never injected into the page DOM.
 - **SVG.** Input XML is parsed in an inert document and dimensions are checked before rendering. Entity declarations, scripts, event handlers, and embedded HTML are rejected. SVG is rendered in an isolated browser image context, where scripts and external resources are disabled, then converted to PNG for the image worker. SVG output contains vector paths traced from pixels using ImageTracer.js, with bounded working dimensions and colour count. Generated SVG is parsed and rendered before download is offered. Uploaded or generated SVG is never embedded as an interactive document.

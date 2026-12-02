@@ -66,6 +66,10 @@ function sniffText(bytes: Uint8Array): SniffResult | null {
 export function sniff(bytes: Uint8Array): SniffResult {
   const known = (format: FormatId): SniffResult => ({ kind: 'known', format });
   if (bytes.length < 4) return { kind: 'unknown' };
+  if (ascii(bytes, 0, 1024).includes('%PDF-')) return known('pdf');
+  if (startsWith(bytes, [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1])) return known('doc');
+  // ZIP containers are checked for Word-specific entries during validation.
+  if (startsWith(bytes, [0x50, 0x4b, 0x03, 0x04])) return known('docx');
 
   if (startsWith(bytes, [0xff, 0xd8, 0xff])) return known('jpeg');
   if (startsWith(bytes, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) return known('png');

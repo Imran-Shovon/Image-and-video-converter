@@ -7,6 +7,7 @@ import HomePage from '@/pages/HomePage';
 
 // Each tool is its own chunk; ffmpeg.wasm and WASM codecs load only when a tool needs them (spec §12).
 const ConvertImagePage = lazy(() => import('@/features/images/ConvertImagePage'));
+const DocumentPage = lazy(() => import('@/features/documents/DocumentPage'));
 const CompressImagePage = lazy(() => import('@/features/images/CompressImagePage'));
 const CropImagePage = lazy(() => import('@/features/images/CropImagePage'));
 const ResizeImagePage = lazy(() => import('@/features/images/ResizeImagePage'));
@@ -65,6 +66,7 @@ const router = createBrowserRouter([
     element: <RootLayout />,
     children: [
       { path: '/', element: <HomePage /> },
+      { path: '/document', element: <DocumentPage /> },
       { path: '/image/convert', element: <ConvertImagePage /> },
       { path: '/image/compress', element: <CompressImagePage /> },
       { path: '/image/crop', element: <CropImagePage /> },

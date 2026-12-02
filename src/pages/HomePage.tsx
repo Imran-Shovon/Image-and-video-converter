@@ -4,6 +4,7 @@ import {
   Check,
   Image as ImageIcon,
   Film,
+  FileText,
   LockKeyhole,
   RotateCcw,
   ShieldCheck,
@@ -27,14 +28,20 @@ function FilePreview({ media, compact = false }: { media: ValidatedFile; compact
   const videoRef = useRef<HTMLVideoElement>(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
+    if (media.kind === 'document') return;
     const next = URL.createObjectURL(new Blob([media.file], { type: FORMATS[media.format].mime }));
     (imageRef.current ?? videoRef.current)?.setAttribute('src', next);
     return () => URL.revokeObjectURL(next);
-  }, [media.file, media.format]);
+  }, [media.file, media.format, media.kind]);
   const Icon = media.kind === 'image' ? ImageIcon : Film;
   return (
     <div className="file-preview checkerboard" style={compact ? { height: 96 } : undefined}>
-      {failed ? (
+      {media.kind === 'document' ? (
+        <div className="flex flex-col items-center gap-3 p-6 text-center text-muted">
+          <FileText className="size-12 text-accent" aria-hidden />
+          <p className="text-sm">{FORMATS[media.format].label} document ready</p>
+        </div>
+      ) : failed ? (
         <div className="flex flex-col items-center gap-3 p-6 text-center text-muted">
           <Icon className="size-10" aria-hidden />
           <p className="text-sm">Preview unavailable. Your file is ready to edit.</p>
@@ -68,12 +75,15 @@ export default function HomePage() {
   const showActions = !!detected && selectedStep === 2;
   const request = useRef(0);
   const choiceRef = useRef<HTMLHeadingElement>(null);
-  const accept = useMemo(() => [...acceptedImageFormats(), ...acceptedVideoFormats()], []);
+  const accept = useMemo(
+    () => [...acceptedImageFormats(), ...acceptedVideoFormats(), 'pdf', 'doc', 'docx'] as const,
+    [],
+  );
   const limits = useMemo(() => getLimits(), []);
   const batchLimit = Math.min(MAX_IMAGE_BATCH_FILES, limits.batchFiles);
 
   useEffect(() => {
-    document.title = 'Media Toolkit — Image & Video Tools';
+    document.title = 'Media Toolkit — Image, Video & Document Tools';
   }, []);
   useEffect(() => {
     if (showActions) choiceRef.current?.focus({ preventScroll: true });
@@ -98,7 +108,7 @@ export default function HomePage() {
         if (media.length > 1 && media.some((item) => item.kind !== 'image')) {
           throw new MediaError(
             'INVALID_SETTINGS',
-            `Choose up to ${batchLimit} images together, or one video at a time. Images and videos cannot be combined in a batch.`,
+            `Choose up to ${batchLimit} images together, or one video or document at a time. Images and videos cannot be combined in a batch. Documents must be selected individually.`,
           );
         }
         if (id === request.current) {
@@ -142,12 +152,12 @@ export default function HomePage() {
         <h1>
           {showActions
             ? `Choose an action for your ${isBatch ? 'images' : 'file'}`
-            : 'Upload images or a video'}
+            : 'Upload images, video or documents'}
         </h1>
         <p className="max-w-2xl text-sm leading-relaxed text-muted sm:text-base">
           {showActions
             ? 'Select a tool below, adjust its settings, then download your finished file.'
-            : `Start with up to ${batchLimit} images or one video. Then choose to convert, compress, resize, or edit.`}
+            : `Start with up to ${batchLimit} images, one video, or a PDF/Word document. Then choose what to do.`}
         </p>
       </section>
       <div className="mx-auto max-w-4xl">
@@ -175,14 +185,14 @@ export default function HomePage() {
                 </div>
               )}
               <div className="workspace-caption">
-                <span>Select images or a video to get started</span>
+                <span>Select files to get started</span>
                 <LockKeyhole className="size-4" aria-label="Private processing" />
               </div>
               <UploadZone
                 accept={accept}
                 multiple
                 onFiles={onFiles}
-                title={checking ? 'Checking your files…' : 'Drop your images or video here'}
+                title={checking ? 'Checking your files…' : 'Drop images, video, PDF or Word here'}
                 allowPaste
                 disabled={checking}
                 simplified
@@ -192,6 +202,7 @@ export default function HomePage() {
                   Up to {batchLimit} images · {formatBytes(limits.imageBytes)} each
                 </span>
                 <span>Videos up to {formatBytes(limits.videoBytes)}</span>
+                <span>PDF & Word up to 25 MB</span>
               </div>
             </>
           ) : (
@@ -316,7 +327,7 @@ export default function HomePage() {
           {
             number: '01',
             title: 'Start with a file',
-            text: `Drop up to ${batchLimit} images or one video, or choose files from your device.`,
+            text: `Drop up to ${batchLimit} images, one video, or a PDF/Word document from your device.`,
           },
           {
             number: '02',
@@ -337,7 +348,7 @@ export default function HomePage() {
         ))}
       </section>
       <p className="pb-8 text-center text-xs text-muted">
-        JPG, PNG, WebP, SVG, MP4, MOV, and more.{' '}
+        JPG, PNG, WebP, SVG, MP4, PDF, Word, and more.{' '}
         <Link to="/formats" className="underline underline-offset-4 hover:text-accent">
           See supported formats
         </Link>

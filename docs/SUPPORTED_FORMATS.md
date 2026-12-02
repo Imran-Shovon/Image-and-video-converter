@@ -3,6 +3,16 @@
 > Generated from `src/lib/media/capabilities.ts` by `npm run docs:formats`. Do not edit by hand.
 > Only **Supported** and **Browser-dependent** entries are offered in the app.
 
+## PDF & Word documents
+
+One document at a time, up to 25 MB and 100 PDF pages. Outputs: PDF, modern Word DOCX and plain text. Encrypted documents are not supported. Lossless PDF optimization preserves text; stronger compression flattens pages into images and removes selectable text, links and forms.
+
+| Format | Status | Notes |
+| --- | --- | --- |
+| PDF | Supported (tested) | Compression, selected pages, A4/Letter sizing, Word DOCX and text export. Scanned pages can be inserted into Word as images; OCR is not included. |
+| Word DOCX | Supported (tested) | Body text and paragraphs converted to PDF, DOCX or plain text. Images, original styles, headers and footers are not retained. |
+| Word DOC | Supported (tested) | Unencrypted Word 97–2003 body text converted to PDF, modern DOCX or plain text. Original formatting and embedded objects are not retained. |
+
 ## Image input
 
 | Format | Decoder | Status | Notes |
@@ -66,6 +76,7 @@
 
 | Operation | Engines | Status | Notes |
 | --- | --- | --- | --- |
+| PDF and Word tools | custom, canvas | Supported (tested) | PDF compression, PDF to Word DOCX, text-based DOC/DOCX conversion, page selection and A4/Letter resizing. Browser only; complex Word layouts are reflowed. |
 | Convert image format | canvas, wasm-codec, custom | Supported (tested) |  |
 | Compress image (presets, quality, target size) | wasm-codec | Supported (tested) |  |
 | Crop, rotate and flip image | canvas | Supported (tested) |  |

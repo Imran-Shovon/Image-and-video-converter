@@ -21,7 +21,7 @@ test('selects ten images, carries the batch between pages, and downloads all res
   await skipWithoutOffscreenCanvas(page);
   await page.goto('/');
   const chooser = page.waitForEvent('filechooser');
-  await page.getByText('Drop your images or video here', { exact: true }).click();
+  await page.getByText('Drop images, video, PDF or Word here', { exact: true }).click();
   const picker = await chooser;
   expect(picker.isMultiple()).toBe(true);
   await picker.setFiles(await images(10));

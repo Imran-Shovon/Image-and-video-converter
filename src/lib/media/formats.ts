@@ -1,6 +1,7 @@
 // Format identifiers and static metadata shared by detection, validation and the capability matrix.
 
-export type MediaKind = 'image' | 'video' | 'audio';
+export type MediaKind = 'image' | 'video' | 'audio' | 'document';
+export type DocumentFormatId = 'pdf' | 'doc' | 'docx';
 
 export type ImageFormatId = 'jpeg' | 'png' | 'webp' | 'avif' | 'gif' | 'bmp' | 'heic' | 'tiff' | 'ico' | 'svg';
 export type VideoFormatId = 'mp4' | 'mov' | 'webm' | 'mkv' | 'm4v' | 'avi' | '3gp';
@@ -8,7 +9,7 @@ export type AudioFormatId = 'mp3' | 'm4a' | 'wav' | 'opus' | 'ogg';
 /** Formats that are recognised only so they can be rejected with a specific message. */
 export type RejectedFormatId = 'hls-playlist' | 'ffconcat';
 
-export type FormatId = ImageFormatId | VideoFormatId | AudioFormatId;
+export type FormatId = ImageFormatId | VideoFormatId | AudioFormatId | DocumentFormatId;
 
 export interface FormatInfo {
   id: FormatId;
@@ -20,6 +21,9 @@ export interface FormatInfo {
 }
 
 export const FORMATS: Record<FormatId, FormatInfo> = {
+  pdf: { id: 'pdf', kind: 'document', label: 'PDF', extensions: ['pdf'], mime: 'application/pdf' },
+  doc: { id: 'doc', kind: 'document', label: 'Word DOC', extensions: ['doc'], mime: 'application/msword' },
+  docx: { id: 'docx', kind: 'document', label: 'Word DOCX', extensions: ['docx'], mime: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' },
   jpeg: { id: 'jpeg', kind: 'image', label: 'JPG', extensions: ['jpg', 'jpeg', 'jfif'], mime: 'image/jpeg' },
   png: { id: 'png', kind: 'image', label: 'PNG', extensions: ['png', 'apng'], mime: 'image/png' },
   webp: { id: 'webp', kind: 'image', label: 'WebP', extensions: ['webp'], mime: 'image/webp' },

@@ -27,11 +27,23 @@ export interface SizeChange {
 }
 
 export function sizeChange(originalBytes: number, outputBytes: number): SizeChange {
-  const reductionPercent = originalBytes > 0 ? ((originalBytes - outputBytes) / originalBytes) * 100 : 0;
+  const reductionPercent =
+    originalBytes > 0 ? ((originalBytes - outputBytes) / originalBytes) * 100 : 0;
   const larger = outputBytes > originalBytes;
-  const rounded = Math.abs(reductionPercent) < 10 ? Math.abs(reductionPercent).toFixed(1) : Math.round(Math.abs(reductionPercent)).toString();
+  const rounded =
+    Math.abs(reductionPercent) < 10
+      ? Math.abs(reductionPercent).toFixed(1)
+      : Math.round(Math.abs(reductionPercent)).toString();
   const label =
-    outputBytes === originalBytes ? 'Same size' : larger ? `+${rounded}% larger` : `${rounded}% smaller`;
+    outputBytes === originalBytes
+      ? 'Same size'
+      : rounded === '0.0'
+        ? larger
+          ? 'Less than 0.1% larger'
+          : 'Less than 0.1% smaller'
+        : larger
+          ? `+${rounded}% larger`
+          : `${rounded}% smaller`;
   return { originalBytes, outputBytes, reductionPercent, larger, label };
 }
 
@@ -43,7 +55,10 @@ export function formatDuration(seconds: number, withMillis = false): string {
   const m = Math.floor((totalMs % 3_600_000) / 60_000);
   const s = Math.floor((totalMs % 60_000) / 1000);
   const ms = totalMs % 1000;
-  const base = h > 0 ? `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}` : `${m}:${String(s).padStart(2, '0')}`;
+  const base =
+    h > 0
+      ? `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
+      : `${m}:${String(s).padStart(2, '0')}`;
   return withMillis ? `${base}.${String(ms).padStart(3, '0')}` : base;
 }
 

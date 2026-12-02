@@ -74,6 +74,11 @@ export async function validateFile(file: File, { accept, limits }: ValidateOptio
 
   const ext = extensionOf(file.name);
   const extensionMismatch = ext !== '' && !info.extensions.includes(ext);
+  if (info.kind === 'document') {
+    const { validateDocument } = await import('@/lib/documents/word');
+    await validateDocument(file, format as import('./formats').DocumentFormatId);
+    return { file, format, kind: info.kind, header: null, extensionMismatch };
+  }
 
   let header: ImageHeaderInfo | null = null;
   if (info.kind === 'image') {

@@ -1,4 +1,4 @@
-import { AUDIO_OUTPUTS, IMAGE_INPUTS, IMAGE_OUTPUTS, OPERATIONS, VIDEO_INPUTS, VIDEO_OUTPUTS, type CapabilityStatus } from '@/lib/media/capabilities';
+import { AUDIO_OUTPUTS, DOCUMENT_INPUTS, IMAGE_INPUTS, IMAGE_OUTPUTS, OPERATIONS, VIDEO_INPUTS, VIDEO_OUTPUTS, type CapabilityStatus } from '@/lib/media/capabilities';
 import { FORMATS } from '@/lib/media/formats';
 import { Badge } from '@/components/ui/primitives';
 import { StaticPage } from './StaticPage';
@@ -17,6 +17,9 @@ const StatusBadge = ({ status }: { status: CapabilityStatus }) => <Badge tone={S
 export default function FormatsPage() {
   return (
     <StaticPage title="Supported formats" intro="This list is generated from the same capability matrix that drives every tool, so it always matches what the app can actually do.">
+      <h2>PDF & Word documents</h2>
+      <p>One document at a time, up to 25 MB and 100 PDF pages. Outputs: PDF, Word DOCX, and plain text. Encrypted files are not supported.</p>
+      <table><thead><tr><th>Format</th><th>Status</th><th>Notes</th></tr></thead><tbody>{DOCUMENT_INPUTS.map((c) => <tr key={c.format}><td>{FORMATS[c.format].label}</td><td><StatusBadge status={c.status} /></td><td className="text-muted">{c.notes}</td></tr>)}</tbody></table>
       <h2>Image input</h2>
       <table>
         <thead>

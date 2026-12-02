@@ -153,7 +153,7 @@ export function UploadZone({
       {!compact && (
         <p className="text-xs text-muted">
           {simplified
-            ? 'Images & videos · You can also paste with Ctrl/Cmd+V'
+            ? 'Images, videos, PDF & Word · You can also paste with Ctrl/Cmd+V'
             : 'Files are processed on your device and never uploaded.'}
         </p>
       )}

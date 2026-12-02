@@ -1,7 +1,7 @@
 // Capability matrix: the single source of truth for formats and operations (spec §2.2).
 // The UI (format pickers, homepage lists, FAQ) and docs/SUPPORTED_FORMATS.md are generated from this file.
 // Only entries with an advertised status are offered to users.
-import type { AudioFormatId, ImageFormatId, VideoFormatId } from './formats';
+import type { AudioFormatId, DocumentFormatId, ImageFormatId, VideoFormatId } from './formats';
 
 export type Engine = 'canvas' | 'wasm-codec' | 'custom' | 'ffmpeg-wasm' | 'webcodecs' | 'webgpu-ml' | 'server';
 
@@ -14,6 +14,11 @@ export type Engine = 'canvas' | 'wasm-codec' | 'custom' | 'ffmpeg-wasm' | 'webco
 export type CapabilityStatus = 'tested' | 'browser-dependent' | 'implemented' | 'planned' | 'unsupported';
 
 export const ADVERTISED: ReadonlySet<CapabilityStatus> = new Set(['tested', 'browser-dependent']);
+export const DOCUMENT_INPUTS: { format: DocumentFormatId; status: CapabilityStatus; notes: string }[] = [
+  { format: 'pdf', status: 'tested', notes: 'Compression, selected pages, A4/Letter sizing, Word DOCX and text export. Scanned pages can be inserted into Word as images; OCR is not included.' },
+  { format: 'docx', status: 'tested', notes: 'Body text and paragraphs converted to PDF, DOCX or plain text. Images, original styles, headers and footers are not retained.' },
+  { format: 'doc', status: 'tested', notes: 'Unencrypted Word 97–2003 body text converted to PDF, modern DOCX or plain text. Original formatting and embedded objects are not retained.' },
+];
 
 export interface ImageInputCapability {
   format: ImageFormatId;
@@ -63,7 +68,7 @@ export interface AudioOutputCapability {
 
 export interface OperationCapability {
   id: string;
-  kind: 'image' | 'video';
+  kind: 'image' | 'video' | 'document';
   label: string;
   engines: Engine[];
   status: CapabilityStatus;
@@ -120,6 +125,7 @@ export const AUDIO_OUTPUTS: AudioOutputCapability[] = [
 ];
 
 export const OPERATIONS: OperationCapability[] = [
+  { id: 'document-tools', kind: 'document', label: 'PDF and Word tools', engines: ['custom', 'canvas'], status: 'tested', notes: 'PDF compression, PDF to Word DOCX, text-based DOC/DOCX conversion, page selection and A4/Letter resizing. Browser only; complex Word layouts are reflowed.' },
   { id: 'image-convert', kind: 'image', label: 'Convert image format', engines: ['canvas', 'wasm-codec', 'custom'], status: 'tested' },
   { id: 'image-compress', kind: 'image', label: 'Compress image (presets, quality, target size)', engines: ['wasm-codec'], status: 'tested' },
   { id: 'image-crop', kind: 'image', label: 'Crop, rotate and flip image', engines: ['canvas'], status: 'tested' },

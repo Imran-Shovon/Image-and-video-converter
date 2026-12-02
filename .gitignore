@@ -2,6 +2,7 @@ node_modules
 dist
 public/ffmpeg
 public/models
+public/pdfjs
 .cache
 tests/fixtures/generated
 test-results

@@ -64,6 +64,12 @@ export function Header() {
               Workspace
             </NavLink>
             <NavLink
+              to="/document"
+              className="inline-flex min-h-11 items-center text-xs text-muted hover:text-text sm:text-sm"
+            >
+              PDF & Word
+            </NavLink>
+            <NavLink
               to="/formats"
               className="inline-flex min-h-11 items-center gap-1 text-xs text-muted hover:text-text sm:text-sm"
             >

@@ -4,6 +4,7 @@ import {
   Crop,
   Eraser,
   Film,
+  FileText,
   Image as ImageIcon,
   ImageDown,
   type LucideIcon,
@@ -19,7 +20,7 @@ import type { MediaKind } from '@/lib/media/formats';
 
 export interface ToolInfo {
   id: string;
-  kind: 'image' | 'video';
+  kind: 'image' | 'video' | 'document';
   path: string;
   title: string;
   short: string;
@@ -33,6 +34,11 @@ export interface ToolInfo {
 }
 
 export const TOOLS: ToolInfo[] = [
+  {
+    id: 'document-tools', kind: 'document', path: '/document', title: 'PDF & Word tools',
+    short: 'Compress PDF, PDF to Word, Word to PDF', description: 'Reduce PDF file size, convert PDF and Word documents, and choose pages or page dimensions.',
+    icon: FileText, operation: 'document-tools', accepts: ['document'], popular: true,
+  },
   {
     id: 'image-convert',
     kind: 'image',

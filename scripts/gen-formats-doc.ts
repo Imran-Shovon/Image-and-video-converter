@@ -2,7 +2,7 @@
 import { writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { AUDIO_OUTPUTS, IMAGE_INPUTS, IMAGE_OUTPUTS, OPERATIONS, VIDEO_INPUTS, VIDEO_OUTPUTS, type CapabilityStatus } from '../src/lib/media/capabilities';
+import { AUDIO_OUTPUTS, DOCUMENT_INPUTS, IMAGE_INPUTS, IMAGE_OUTPUTS, OPERATIONS, VIDEO_INPUTS, VIDEO_OUTPUTS, type CapabilityStatus } from '../src/lib/media/capabilities';
 import { FORMATS } from '../src/lib/media/formats';
 
 const STATUS: Record<CapabilityStatus, string> = {
@@ -20,6 +20,12 @@ const md = `# Supported formats
 
 > Generated from \`src/lib/media/capabilities.ts\` by \`npm run docs:formats\`. Do not edit by hand.
 > Only **Supported** and **Browser-dependent** entries are offered in the app.
+
+## PDF & Word documents
+
+One document at a time, up to 25 MB and 100 PDF pages. Outputs: PDF, modern Word DOCX and plain text. Encrypted documents are not supported. Lossless PDF optimization preserves text; stronger compression flattens pages into images and removes selectable text, links and forms.
+
+${table(['Format', 'Status', 'Notes'], DOCUMENT_INPUTS.map((c) => [FORMATS[c.format].label, STATUS[c.status], c.notes]))}
 
 ## Image input
 
