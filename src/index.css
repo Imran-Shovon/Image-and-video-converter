@@ -1,4 +1,7 @@
-@import 'tailwindcss';
+/* Scan only app sources: deploy uploads have no .git, so .gitignore wouldn't keep Tailwind out of the large binaries in public/. */
+@import 'tailwindcss' source(none);
+@source '../src';
+@source '../index.html';
 @import '@fontsource-variable/inter';
 
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));

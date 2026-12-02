@@ -1,0 +1,13 @@
+# Generated or downloaded during the Vercel build; never upload local copies (the models alone are 340 MB).
+node_modules
+dist
+.cache
+public/ffmpeg
+public/models
+tests/fixtures/generated
+test-results
+test-results-all.txt
+playwright-report
+coverage
+.env
+*.local
