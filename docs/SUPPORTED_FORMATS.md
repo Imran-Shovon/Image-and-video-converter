@@ -16,12 +16,13 @@
 | HEIC | canvas | Browser-dependent | Decoded only by browsers with native HEIC support (Safari 17+). |
 | TIFF | canvas | Browser-dependent | Decoded only by browsers with native TIFF support (Safari). |
 | ICO | canvas | Browser-dependent |  |
-| SVG | — | Not supported | Rejected: SVG can contain scripts, and workers cannot rasterize it safely. |
+| SVG | canvas | Supported (tested) | Self-contained, static SVG rasterized at its width/height or viewBox size. Scripts and embedded HTML are rejected; external resources are not loaded. Converts to pixel image formats. |
 
 ## Image output
 
 | Format | Encoder | Lossy | Transparency | Status | Notes |
 | --- | --- | --- | --- | --- | --- |
+| SVG | ImageTracer.js | Yes | Yes | Supported (tested) | Traces pixels into vector paths. Best for logos and illustrations; photos are simplified. Tracing uses up to 64 colours and a 1024 px working size while preserving output dimensions. |
 | JPG | MozJPEG (jSquash) | Yes | No | Supported (tested) | Transparent areas are filled with a background colour you choose. |
 | PNG | OxiPNG (jSquash) + gifenc quantizer | No | Yes | Supported (tested) | Lossless optimisation, or lossy palette reduction (2–256 colours). |
 | WebP | libwebp (jSquash) | Yes | Yes | Supported (tested) |  |

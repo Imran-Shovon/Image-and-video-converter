@@ -7,7 +7,8 @@ All processing happens in the user's browser. There is no upload endpoint, no se
 ## Input handling
 
 - **Content sniffing, not extensions.** Files are identified by magic bytes (`src/lib/media/detect.ts`). The extension and browser-supplied MIME type are ignored; mismatches are shown to the user.
-- **Rejected inputs.** HLS playlists (`#EXTM3U`) and `ffconcat` lists are recognised and rejected, because they can make FFmpeg read other files. SVG is rejected because it can contain scripts and cannot be rasterised safely in a worker. Uploaded content is never injected into the DOM.
+- **Rejected inputs.** HLS playlists (`#EXTM3U`) and `ffconcat` lists are recognised and rejected, because they can make FFmpeg read other files. Uploaded content is never injected into the page DOM.
+- **SVG.** Input XML is parsed in an inert document and dimensions are checked before rendering. Entity declarations, scripts, event handlers, and embedded HTML are rejected. SVG is rendered in an isolated browser image context, where scripts and external resources are disabled, then converted to PNG for the image worker. SVG output contains vector paths traced from pixels using ImageTracer.js, with bounded working dimensions and colour count. Generated SVG is parsed and rendered before download is offered. Uploaded or generated SVG is never embedded as an interactive document.
 - **Decompression bombs.** Image dimensions are read from the header (`image-header.ts`) and checked against the pixel limit **before** any decoding.
 - **Truncated files.** JPEG/PNG/GIF files without an end-of-image marker are rejected as corrupted (browsers would otherwise decode them silently).
 - **Limits.** File size, pixel count, duration, resolution, GIF length and batch size are enforced (`limits.ts`, `routing.ts`).

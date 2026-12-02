@@ -41,7 +41,7 @@ test.describe('validation and errors', () => {
   const cases: [string, RegExp][] = [
     ['empty.png', /Empty file/],
     ['truncated.jpg', /end of the file is missing/],
-    ['script.svg', /SVG files aren[’']t supported/],
+    ['script.svg', /SVG files with scripts/],
     ['playlist.m3u8', /Playlist and concat files/],
     ['concat.txt', /Playlist and concat files/],
     ['random.bin', /couldn[’']t recognise/],
@@ -129,7 +129,7 @@ test.describe('navigation, chaining and preferences', () => {
   test('formats page is generated from the capability matrix', async ({ page }) => {
     await page.goto('/formats');
     await expect(page.getByRole('heading', { name: 'Supported formats' })).toBeVisible();
-    await expect(page.getByRole('row', { name: /SVG.*Not supported/ })).toBeVisible();
+    await expect(page.getByRole('row', { name: /SVG.*Supported/ }).first()).toBeVisible();
     await expect(page.getByRole('row', { name: /AV1 encoding.*Not supported/ })).toBeVisible();
   });
 });

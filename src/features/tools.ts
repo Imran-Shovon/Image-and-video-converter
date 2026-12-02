@@ -38,7 +38,7 @@ export const TOOLS: ToolInfo[] = [
     kind: 'image',
     path: '/image/convert',
     title: 'Convert image',
-    short: 'JPG, PNG, WebP, AVIF, GIF, BMP',
+    short: 'SVG, JPG, PNG, WebP, AVIF, GIF, BMP',
     description: 'Change an image to another format. Transparency is kept where the format supports it.',
     icon: RefreshCw,
     operation: 'image-convert',

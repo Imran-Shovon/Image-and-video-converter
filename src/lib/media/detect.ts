@@ -54,10 +54,10 @@ function sniffEbml(bytes: Uint8Array): FormatId | null {
 function sniffText(bytes: Uint8Array): SniffResult | null {
   let start = 0;
   if (startsWith(bytes, [0xef, 0xbb, 0xbf])) start = 3;
-  const head = ascii(bytes, start, 512).trimStart();
+  const head = ascii(bytes, start, SNIFF_BYTES).trimStart();
   if (head.startsWith('#EXTM3U')) return { kind: 'rejected', format: 'hls-playlist' };
   if (head.startsWith('ffconcat')) return { kind: 'rejected', format: 'ffconcat' };
-  if (/^<(\?xml[^>]*>\s*)?(<!--[\s\S]*?-->\s*)*(<!DOCTYPE svg[^>]*>\s*)?<svg[\s>]/i.test(head)) {
+  if (/^(<\?xml[^>]*>\s*)?(<!--[\s\S]*?-->\s*)*(<!DOCTYPE svg[^>]*>\s*)?<svg[\s/>]/i.test(head)) {
     return { kind: 'known', format: 'svg' };
   }
   return null;

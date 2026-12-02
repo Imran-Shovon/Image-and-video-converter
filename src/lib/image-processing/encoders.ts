@@ -72,6 +72,10 @@ async function encodeGif(data: ImageData, colors: number): Promise<Uint8Array> {
 
 export async function encodeImage(data: ImageData, params: EncodeParams): Promise<Uint8Array> {
   switch (params.format) {
+    case 'svg': {
+      const { vectorize } = await import('./vectorize');
+      return vectorize(data, params.colors);
+    }
     case 'jpeg': {
       const { default: encode } = await import('@jsquash/jpeg/encode.js');
       return new Uint8Array(await encode(data, { quality: clampInt(params.quality, 1, 100) }));

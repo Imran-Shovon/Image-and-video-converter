@@ -18,6 +18,7 @@
     "client-zip": "^2.5.1",
     "comlink": "^4.4.2",
     "gifenc": "^1.0.3",
+    "imagetracerjs": "1.2.6",
     "lucide-react": "^1.57.0",
     "mediabunny": "^1.61.4",
     "onnxruntime-web": "^1.30.0",

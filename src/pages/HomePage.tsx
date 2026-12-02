@@ -27,10 +27,10 @@ function FilePreview({ media, compact = false }: { media: ValidatedFile; compact
   const videoRef = useRef<HTMLVideoElement>(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
-    const next = URL.createObjectURL(media.file);
+    const next = URL.createObjectURL(new Blob([media.file], { type: FORMATS[media.format].mime }));
     (imageRef.current ?? videoRef.current)?.setAttribute('src', next);
     return () => URL.revokeObjectURL(next);
-  }, [media.file]);
+  }, [media.file, media.format]);
   const Icon = media.kind === 'image' ? ImageIcon : Film;
   return (
     <div className="file-preview checkerboard" style={compact ? { height: 96 } : undefined}>
@@ -337,7 +337,7 @@ export default function HomePage() {
         ))}
       </section>
       <p className="pb-8 text-center text-xs text-muted">
-        JPG, PNG, WebP, MP4, MOV, and more.{' '}
+        JPG, PNG, WebP, SVG, MP4, MOV, and more.{' '}
         <Link to="/formats" className="underline underline-offset-4 hover:text-accent">
           See supported formats
         </Link>

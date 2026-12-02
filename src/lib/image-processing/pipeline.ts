@@ -130,6 +130,14 @@ async function verifyOutput(data: Uint8Array, format: EncodeParams['format'], wi
   if (sniffed.kind !== 'known' || sniffed.format !== format) {
     throw new MediaError('VALIDATION_FAILED', `The encoder did not produce a ${FORMATS[format].label} file, so it was discarded.`);
   }
+  if (format === 'svg') {
+    const text = new TextDecoder().decode(data);
+    const root = /^<svg\b[^>]*>/.exec(text)?.[0];
+    if (!root || !text.endsWith('</svg>') || !root.includes(`width="${width}"`) || !root.includes(`height="${height}"`) || /<(?:image|script)\b/i.test(text)) {
+      throw new MediaError('VALIDATION_FAILED', 'The SVG output did not contain the expected vector document.');
+    }
+    return;
+  }
   let decodedWidth: number;
   let decodedHeight: number;
   try {
@@ -151,6 +159,7 @@ async function verifyOutput(data: Uint8Array, format: EncodeParams['format'], wi
 export async function processImage(job: ImageJobInput, onProgress: ProgressFn): Promise<ImageJobResult> {
   const { encode } = job;
   const notes: string[] = [];
+  if (encode.format === 'svg') notes.push('Pixels were traced into vector paths using up to 64 colours and a 1024 px working size. Photos and fine detail may look simplified. Output dimensions are preserved.');
   onProgress({ stage: 'decode', fraction: null });
   const decoded = await decode(job.file);
   if (decoded.header?.animated) notes.push('Animated image: only the first frame was processed.');

@@ -22,7 +22,7 @@ export interface ImageInputCapability {
   notes?: string;
 }
 
-export type ImageOutputFormat = 'jpeg' | 'png' | 'webp' | 'avif' | 'gif' | 'bmp';
+export type ImageOutputFormat = 'jpeg' | 'png' | 'webp' | 'avif' | 'gif' | 'bmp' | 'svg';
 
 export interface ImageOutputCapability {
   format: ImageOutputFormat;
@@ -80,10 +80,11 @@ export const IMAGE_INPUTS: ImageInputCapability[] = [
   { format: 'heic', decode: ['canvas'], status: 'browser-dependent', notes: 'Decoded only by browsers with native HEIC support (Safari 17+).' },
   { format: 'tiff', decode: ['canvas'], status: 'browser-dependent', notes: 'Decoded only by browsers with native TIFF support (Safari).' },
   { format: 'ico', decode: ['canvas'], status: 'browser-dependent' },
-  { format: 'svg', decode: [], status: 'unsupported', notes: 'Rejected: SVG can contain scripts, and workers cannot rasterize it safely.' },
+  { format: 'svg', decode: ['canvas'], status: 'tested', notes: 'Self-contained, static SVG rasterized at its width/height or viewBox size. Scripts and embedded HTML are rejected; external resources are not loaded. Converts to pixel image formats.' },
 ];
 
 export const IMAGE_OUTPUTS: ImageOutputCapability[] = [
+  { format: 'svg', engine: 'custom', library: 'ImageTracer.js', lossy: true, transparency: true, status: 'tested', notes: 'Traces pixels into vector paths. Best for logos and illustrations; photos are simplified. Tracing uses up to 64 colours and a 1024 px working size while preserving output dimensions.' },
   { format: 'jpeg', engine: 'wasm-codec', library: 'MozJPEG (jSquash)', lossy: true, transparency: false, status: 'tested', notes: 'Transparent areas are filled with a background colour you choose.' },
   { format: 'png', engine: 'wasm-codec', library: 'OxiPNG (jSquash) + gifenc quantizer', lossy: false, transparency: true, status: 'tested', notes: 'Lossless optimisation, or lossy palette reduction (2–256 colours).' },
   { format: 'webp', engine: 'wasm-codec', library: 'libwebp (jSquash)', lossy: true, transparency: true, status: 'tested' },

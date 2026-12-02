@@ -5,6 +5,7 @@ import { getLimits } from '@/lib/media/limits';
 import type { ImageWorkerApi } from '@/workers/image.worker';
 import type { InspectResult } from './pipeline';
 import type { ImageJobInput, ImageJobResult, ImageProgress } from './types';
+import { rasterizeSvg } from './svg';
 
 interface Slot {
   worker: Worker;
@@ -116,12 +117,19 @@ class ImageEngine {
   }
 
   /** Decodes the file once: stream facts plus a downscaled preview. */
-  inspect(file: Blob, maxEdge = 1600, signal?: AbortSignal): Promise<InspectResult> {
-    return this.call((api) => api.inspect(file, maxEdge), signal);
+  async inspect(file: Blob, maxEdge = 1600, signal?: AbortSignal): Promise<InspectResult> {
+    const input = await rasterizeSvg(file, signal);
+    const result = await this.call((api) => api.inspect(input.file, maxEdge), signal);
+    if (input.svg) result.probe.format = 'svg';
+    return result;
   }
 
-  process(job: ImageJobInput, { signal, onProgress }: RunOptions = {}): Promise<ImageJobResult> {
-    return this.call((api) => api.process(job, Comlink.proxy((p: ImageProgress) => onProgress?.(p))), signal);
+  async process(job: ImageJobInput, { signal, onProgress }: RunOptions = {}): Promise<ImageJobResult> {
+    const input = await rasterizeSvg(job.file, signal);
+    const result = await this.call((api) => api.process({ ...job, file: input.file }, Comlink.proxy((p: ImageProgress) => onProgress?.(p))), signal);
+    if (result.format === 'svg') await rasterizeSvg(result.blob, signal);
+    if (input.svg) result.notes.push(result.format === 'svg' ? 'SVG input was rendered and retraced. Original vector paths are not preserved.' : 'SVG was rendered as a pixel image. Vector paths are not retained.');
+    return result;
   }
 }
 

@@ -34,6 +34,7 @@ export function transparencyWarning(s: EncodeFormSettings, item: ImageItem): str
   if (!item.probe) return [];
   const out = resolveFormat(s.format, item.probe);
   const warnings: string[] = [];
+  if (item.probe.format === 'svg') warnings.push(out === 'svg' ? 'SVG will be rendered and retraced. Original vector paths are not preserved.' : 'SVG will be converted to a pixel image at its document dimensions. Vector paths are not retained.');
   if (item.probe.hasAlpha && !supportsTransparency(out)) {
     warnings.push(`This image has transparent areas. ${FORMATS[out].label} has no transparency, so they will be filled with the background colour (${s.background}).`);
   }
@@ -86,6 +87,9 @@ export function EncodeFields({
       )}
       {((resolved === 'png' && value.pngMode === 'palette') || resolved === 'gif') && (
         <Slider label="Colours" value={value.colors} min={2} max={256} onChange={(colors) => onChange({ colors })} />
+      )}
+      {resolved === 'svg' && (
+        <Slider label="Vector colours" value={Math.min(64, value.colors)} min={2} max={64} onChange={(colors) => onChange({ colors })} hint="Fewer colours create simpler paths and smaller SVG files. Best for logos and illustrations." />
       )}
       {!supportsTransparency(resolved) && (
         <Field label="Background for transparent areas" htmlFor="bg-color" hint={`${FORMATS[resolved].label} has no transparency.`}>

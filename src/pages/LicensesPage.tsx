@@ -6,6 +6,7 @@ const LICENSES: [string, string, string][] = [
   ['Mediabunny', 'MPL-2.0', 'https://github.com/Vanilagy/mediabunny'],
   ['jSquash codecs (MozJPEG, libwebp, libavif, OxiPNG, resize)', 'Apache-2.0 (wrappers); codec licences: BSD/IJG, BSD, BSD-2, MIT', 'https://github.com/jamsinclair/jSquash'],
   ['gifenc', 'MIT', 'https://github.com/mattdesl/gifenc'],
+  ['ImageTracer.js', 'Unlicense', 'https://github.com/jankovicsandras/imagetracerjs'],
   ['client-zip', 'MIT', 'https://github.com/Touffy/client-zip'],
   ['ONNX Runtime Web', 'MIT', 'https://github.com/microsoft/onnxruntime'],
   ['BiRefNet-lite model (background removal)', 'MIT', 'https://github.com/ZhengPeng7/BiRefNet'],

@@ -5,6 +5,7 @@ import { FORMATS, type FormatId, type ImageFormatId, type MediaKind } from './fo
 import { readImageHeader, type ImageHeaderInfo } from './image-header';
 import type { Limits } from './limits';
 import { formatBytes } from './sizes';
+import { prepareSvg } from './svg';
 
 export interface ValidatedFile {
   file: File;
@@ -80,6 +81,7 @@ export async function validateFile(file: File, { accept, limits }: ValidateOptio
       throw new MediaError('TOO_LARGE', `Images up to ${formatBytes(limits.imageBytes)} can be processed in this browser (this file is ${formatBytes(file.size)}).`);
     }
     const imageFormat = format as ImageFormatId;
+    if (imageFormat === 'svg') header = prepareSvg(await file.text(), limits).header;
     if (!HEADERLESS_IMAGE_FORMATS.has(imageFormat)) {
       // GIF frame counting needs the whole file; other formats keep their dimensions near the start.
       const bytes = new Uint8Array(await (imageFormat === 'gif' ? file : file.slice(0, HEADER_BYTES)).arrayBuffer());
