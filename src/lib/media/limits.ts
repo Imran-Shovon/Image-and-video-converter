@@ -1,6 +1,8 @@
 // Processing limits (spec §9). Every value can be overridden with a VITE_LIMIT_* environment variable.
 import { MB } from './sizes';
 
+export const MAX_IMAGE_BATCH_FILES = 10;
+
 export type DeviceProfile = 'desktop' | 'mobile';
 
 export interface Limits {

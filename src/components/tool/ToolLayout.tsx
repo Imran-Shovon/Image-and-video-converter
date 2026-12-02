@@ -25,6 +25,7 @@ export function ToolLayout({
   aside,
   step = 1,
   sourceFile,
+  sourceFiles,
   upload,
 }: {
   tool: ToolInfo;
@@ -32,6 +33,7 @@ export function ToolLayout({
   aside?: ReactNode;
   step?: 1 | 2 | 3;
   sourceFile?: File;
+  sourceFiles?: File[];
   upload?: UploadZoneProps;
 }) {
   const rootRef = useRef<HTMLDivElement>(null);
@@ -78,7 +80,8 @@ export function ToolLayout({
         <Link
           to="/"
           onClick={() => {
-            if (sourceFile) give(sourceFile, tool.id);
+            if (sourceFiles?.length) give(sourceFiles, tool.id);
+            else if (sourceFile) give(sourceFile, tool.id);
           }}
           className="inline-flex min-h-11 items-center gap-2 text-sm text-muted hover:text-accent"
         >

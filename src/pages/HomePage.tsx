@@ -1,4 +1,4 @@
-﻿import { useEffect, useMemo, useRef, useState } from 'react';
+﻿import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
   Check,
@@ -11,9 +11,9 @@ import {
 import { Link, useNavigate } from 'react-router';
 import { toolsForKind, type ToolInfo } from '@/features/tools';
 import { acceptedImageFormats, acceptedVideoFormats } from '@/lib/media/capabilities';
-import { toMediaError, type MediaError } from '@/lib/media/errors';
+import { MediaError, toMediaError } from '@/lib/media/errors';
 import { FORMATS } from '@/lib/media/formats';
-import { getLimits } from '@/lib/media/limits';
+import { getLimits, MAX_IMAGE_BATCH_FILES } from '@/lib/media/limits';
 import { formatBytes } from '@/lib/media/sizes';
 import { validateFile, type ValidatedFile } from '@/lib/media/validate';
 import { useHandoff } from '@/stores/handoff';
@@ -22,7 +22,7 @@ import { ErrorAlert } from '@/components/tool/ErrorAlert';
 import { UploadZone } from '@/components/tool/UploadZone';
 import { WorkflowSteps } from '@/components/tool/WorkflowSteps';
 
-function FilePreview({ media }: { media: ValidatedFile }) {
+function FilePreview({ media, compact = false }: { media: ValidatedFile; compact?: boolean }) {
   const imageRef = useRef<HTMLImageElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const [failed, setFailed] = useState(false);
@@ -33,7 +33,7 @@ function FilePreview({ media }: { media: ValidatedFile }) {
   }, [media.file]);
   const Icon = media.kind === 'image' ? ImageIcon : Film;
   return (
-    <div className="file-preview checkerboard">
+    <div className="file-preview checkerboard" style={compact ? { height: 96 } : undefined}>
       {failed ? (
         <div className="flex flex-col items-center gap-3 p-6 text-center text-muted">
           <Icon className="size-10" aria-hidden />
@@ -59,15 +59,18 @@ export default function HomePage() {
   const navigate = useNavigate();
   const give = useHandoff((s) => s.give);
   const take = useHandoff((s) => s.take);
-  const [detected, setDetected] = useState<ValidatedFile | null>(null);
+  const [detectedFiles, setDetectedFiles] = useState<ValidatedFile[]>([]);
+  const detected = detectedFiles[0];
+  const isBatch = detectedFiles.length > 1;
   const [error, setError] = useState<MediaError | null>(null);
   const [checking, setChecking] = useState(false);
   const [selectedStep, setSelectedStep] = useState<1 | 2>(2);
-  const showActions = detected !== null && selectedStep === 2;
+  const showActions = !!detected && selectedStep === 2;
   const request = useRef(0);
   const choiceRef = useRef<HTMLHeadingElement>(null);
   const accept = useMemo(() => [...acceptedImageFormats(), ...acceptedVideoFormats()], []);
   const limits = useMemo(() => getLimits(), []);
+  const batchLimit = Math.min(MAX_IMAGE_BATCH_FILES, limits.batchFiles);
 
   useEffect(() => {
     document.title = 'Media Toolkit — Image & Video Tools';
@@ -76,43 +79,59 @@ export default function HomePage() {
     if (showActions) choiceRef.current?.focus({ preventScroll: true });
   }, [showActions]);
 
-  const onFiles = async (files: File[]) => {
-    if (!files[0]) return;
-    const id = ++request.current;
-    setError(null);
-    setChecking(true);
-    try {
-      const media = await validateFile(files[0], { accept, limits });
-      if (id === request.current) {
-        setDetected(media);
-        setSelectedStep(2);
-      }
-    } catch (e) {
-      if (id === request.current) setError(toMediaError(e));
-    } finally {
-      if (id === request.current) setChecking(false);
-    }
-  };
-
-  useEffect(() => {
-    const file = take();
-    if (!file) return;
-    const id = ++request.current;
-    void validateFile(file, { accept, limits })
-      .then((media) => {
+  const onFiles = useCallback(
+    async (files: File[]) => {
+      if (!files[0]) return;
+      const id = ++request.current;
+      setError(null);
+      setChecking(true);
+      try {
+        if (files.length > batchLimit) {
+          throw new MediaError(
+            'INVALID_SETTINGS',
+            `Choose up to ${batchLimit} images at a time. Your selection has ${files.length} files.`,
+          );
+        }
+        const media = await Promise.all(
+          files.map((file) => validateFile(file, { accept, limits })),
+        );
+        if (media.length > 1 && media.some((item) => item.kind !== 'image')) {
+          throw new MediaError(
+            'INVALID_SETTINGS',
+            `Choose up to ${batchLimit} images together, or one video at a time. Images and videos cannot be combined in a batch.`,
+          );
+        }
         if (id === request.current) {
-          setDetected(media);
+          setDetectedFiles(media);
           setSelectedStep(2);
         }
-      })
-      .catch((e: unknown) => {
+      } catch (e) {
         if (id === request.current) setError(toMediaError(e));
-      });
-  }, [accept, limits, take]);
+      } finally {
+        if (id === request.current) setChecking(false);
+      }
+    },
+    [accept, limits, batchLimit],
+  );
+
+  useEffect(() => {
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
+      const file = take();
+      if (file) void onFiles(Array.isArray(file) ? file : [file]);
+    });
+    return () => {
+      active = false;
+    };
+  }, [onFiles, take]);
 
   const openWith = (tool: ToolInfo) => {
     if (!detected) return;
-    give(detected.file, 'home');
+    give(
+      detectedFiles.map((media) => media.file),
+      'home',
+    );
     navigate(tool.path);
   };
 
@@ -120,11 +139,15 @@ export default function HomePage() {
     <div className="home-page mx-auto w-full max-w-6xl px-4 sm:px-6">
       <section className="home-intro">
         <p className="home-step-label">Step {showActions ? '2' : '1'} of 3</p>
-        <h1>{showActions ? 'Choose an action for your file' : 'Upload an image or video'}</h1>
+        <h1>
+          {showActions
+            ? `Choose an action for your ${isBatch ? 'images' : 'file'}`
+            : 'Upload images or a video'}
+        </h1>
         <p className="max-w-2xl text-sm leading-relaxed text-muted sm:text-base">
           {showActions
             ? 'Select a tool below, adjust its settings, then download your finished file.'
-            : 'Start with a file. Then choose to convert, compress, resize, or edit it.'}
+            : `Start with up to ${batchLimit} images or one video. Then choose to convert, compress, resize, or edit.`}
         </p>
       </section>
       <div className="mx-auto max-w-4xl">
@@ -143,26 +166,31 @@ export default function HomePage() {
             <>
               {detected && (
                 <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-accent-soft p-3 text-sm">
-                  <span className="min-w-0 break-all">Selected: {detected.file.name}</span>
+                  <span className="min-w-0 break-all">
+                    Selected: {isBatch ? `${detectedFiles.length} images` : detected.file.name}
+                  </span>
                   <Button size="sm" onClick={() => setSelectedStep(2)}>
-                    Continue with this file
+                    {isBatch ? 'Continue with these images' : 'Continue with this file'}
                   </Button>
                 </div>
               )}
               <div className="workspace-caption">
-                <span>Select a file to get started</span>
+                <span>Select images or a video to get started</span>
                 <LockKeyhole className="size-4" aria-label="Private processing" />
               </div>
               <UploadZone
                 accept={accept}
+                multiple
                 onFiles={onFiles}
-                title={checking ? 'Checking your file…' : 'Drop your image or video here'}
+                title={checking ? 'Checking your files…' : 'Drop your images or video here'}
                 allowPaste
                 disabled={checking}
                 simplified
               />
               <div className="upload-limits">
-                <span>Images up to {formatBytes(limits.imageBytes)}</span>
+                <span>
+                  Up to {batchLimit} images · {formatBytes(limits.imageBytes)} each
+                </span>
                 <span>Videos up to {formatBytes(limits.videoBytes)}</span>
               </div>
             </>
@@ -170,7 +198,8 @@ export default function HomePage() {
             <div className="selected-workspace">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-5">
                 <span className="inline-flex items-center gap-2 text-sm font-medium text-success">
-                  <Check className="size-4" aria-hidden /> File ready
+                  <Check className="size-4" aria-hidden />{' '}
+                  {isBatch ? `${detectedFiles.length} images ready` : 'File ready'}
                 </span>
                 <Button
                   variant="ghost"
@@ -178,27 +207,49 @@ export default function HomePage() {
                   icon={<RotateCcw className="size-4" aria-hidden />}
                   onClick={() => {
                     ++request.current;
-                    setDetected(null);
+                    setDetectedFiles([]);
                     setError(null);
                     setChecking(false);
                   }}
                 >
-                  Choose another file
+                  {isBatch ? 'Choose other files' : 'Choose another file'}
                 </Button>
               </div>
               <div className="mt-6 grid gap-7 md:grid-cols-[240px_minmax(0,1fr)]">
-                <div className="min-w-0">
-                  <FilePreview media={detected} />
-                  <p className="mt-4 break-all text-sm font-semibold">{detected.file.name}</p>
-                  <p className="mt-1 text-xs text-muted">
-                    {FORMATS[detected.format].label} {detected.kind},{' '}
-                    {formatBytes(detected.file.size)}
-                  </p>
-                  {detected.header && (
-                    <p className="mt-1 text-xs text-muted">
-                      {detected.header.width} × {detected.header.height} px
-                    </p>
-                  )}
+                <div
+                  className={
+                    isBatch
+                      ? 'grid max-h-[480px] min-w-0 grid-cols-2 gap-4 overflow-y-auto p-1 md:grid-cols-1'
+                      : 'min-w-0'
+                  }
+                >
+                  {detectedFiles.map((media, index) => (
+                    <div key={`${index}-${media.file.name}`} className="min-w-0">
+                      <FilePreview media={media} compact={isBatch} />
+                      <p className="mt-4 break-all text-sm font-semibold">{media.file.name}</p>
+                      <p className="mt-1 text-xs text-muted">
+                        {FORMATS[media.format].label} {media.kind}, {formatBytes(media.file.size)}
+                      </p>
+                      {media.header && (
+                        <p className="mt-1 text-xs text-muted">
+                          {media.header.width} × {media.header.height} px
+                        </p>
+                      )}
+                      {isBatch && (
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          className="mt-2"
+                          aria-label={`Remove ${media.file.name}`}
+                          onClick={() =>
+                            setDetectedFiles((list) => list.filter((_, i) => i !== index))
+                          }
+                        >
+                          Remove
+                        </Button>
+                      )}
+                    </div>
+                  ))}
                 </div>
                 <div className="min-w-0">
                   <h2
@@ -208,14 +259,19 @@ export default function HomePage() {
                   >
                     What would you like to do?
                   </h2>
-                  <p className="mb-5 text-sm text-muted">Choose an action to see its settings.</p>
+                  <p className="mb-5 text-sm text-muted">
+                    {isBatch
+                      ? 'Settings apply to all selected images. To crop, select one image at a time.'
+                      : 'Choose an action to see its settings.'}
+                  </p>
                   <div className="grid gap-2 sm:grid-cols-2">
                     {toolsForKind(detected.kind).map((tool) => (
                       <button
                         key={tool.id}
                         type="button"
+                        disabled={isBatch && tool.id === 'image-crop'}
                         onClick={() => openWith(tool)}
-                        className="action-tile group"
+                        className="action-tile group disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         <tool.icon className="size-5 shrink-0 text-accent" aria-hidden />
                         <span className="min-w-0">
@@ -243,7 +299,7 @@ export default function HomePage() {
         )}
         {checking && (
           <p role="status" className="mt-4 text-center text-sm text-muted">
-            Reading your file and finding the available tools…
+            Reading your files and finding the available tools…
           </p>
         )}
         <div className="trust-line">
@@ -260,7 +316,7 @@ export default function HomePage() {
           {
             number: '01',
             title: 'Start with a file',
-            text: 'Drop an image or video, or choose one from your device.',
+            text: `Drop up to ${batchLimit} images or one video, or choose files from your device.`,
           },
           {
             number: '02',

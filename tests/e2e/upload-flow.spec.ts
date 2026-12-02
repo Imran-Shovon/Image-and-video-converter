@@ -4,7 +4,7 @@ import { upload } from './helpers';
 
 test('starts with upload and reveals only image actions after selection', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('button', { name: 'Choose file', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Choose files', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: /Convert image|Convert video/ })).toHaveCount(0);
   await upload(page, 'photo.jpg');
   await expect(page.getByRole('heading', { name: 'What would you like to do?' })).toBeFocused();
@@ -20,7 +20,7 @@ test('starts with upload and reveals only image actions after selection', async 
   await expect(page.getByRole('button', { name: /Resize image/ })).toBeVisible();
   await expect(page.getByText('photo.jpg', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Choose another file' }).click();
-  await expect(page.getByRole('button', { name: 'Choose file', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Choose files', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: /Convert image/ })).toHaveCount(0);
 });
 
@@ -39,7 +39,7 @@ test('keeps upload available after invalid input', async ({ page }) => {
   await page.goto('/');
   await upload(page, 'empty.png');
   await expect(page.getByRole('alert')).toContainText('Empty file');
-  await expect(page.getByRole('button', { name: 'Choose file', exact: true })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Choose files', exact: true })).toBeEnabled();
   await expect(page.getByRole('button', { name: /Convert image/ })).toHaveCount(0);
   await upload(page, 'photo.jpg');
   await expect(page.getByRole('button', { name: /Convert image/ })).toBeVisible();
@@ -49,7 +49,7 @@ test('keeps upload available after invalid input', async ({ page }) => {
 test('upload and action selection fit on a phone @mobile', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto('/');
-  await expect(page.getByRole('button', { name: 'Choose file', exact: true })).toBeInViewport();
+  await expect(page.getByRole('button', { name: 'Choose files', exact: true })).toBeInViewport();
   for (const loaded of [false, true]) {
     if (loaded) await upload(page, 'photo.jpg');
     if (loaded) await expect(page.getByRole('button', { name: /Convert image/ })).toBeVisible();

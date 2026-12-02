@@ -6,7 +6,7 @@ import type { ImageProbe } from '@/lib/image-processing/types';
 import { acceptedImageFormats } from '@/lib/media/capabilities';
 import { ERROR_COPY, toMediaError, type MediaError } from '@/lib/media/errors';
 import { FORMATS } from '@/lib/media/formats';
-import { getLimits } from '@/lib/media/limits';
+import { getLimits, MAX_IMAGE_BATCH_FILES } from '@/lib/media/limits';
 import { formatBytes, sizeChange } from '@/lib/media/sizes';
 import { useFileHandoff } from '@/hooks/useFileHandoff';
 import { Alert, Badge, Button, Card } from '@/components/ui/primitives';
@@ -71,6 +71,7 @@ export function ImageToolShell({ tool, operation, multiple = false, actionLabel,
   const ready = items.filter((it) => it.probe);
   const firstProbe = ready[0]?.probe;
   const processing = items.some((it) => it.status === 'processing');
+  const checking = items.some((it) => it.status === 'checking');
   const done = items.filter((it) => it.status === 'done');
   const failed = items.filter((it) => it.status === 'error' && it.probe);
   const single = !multiple || items.length === 1 ? items[0] : undefined;
@@ -101,7 +102,7 @@ export function ImageToolShell({ tool, operation, multiple = false, actionLabel,
           Cancel
         </Button>
       ) : (
-        <Button variant="primary" size="lg" disabled={ready.length === 0 || !!settingsError} onClick={() => queue.run(buildJob)} data-testid="process">
+        <Button variant="primary" size="lg" disabled={ready.length === 0 || checking || !!settingsError} onClick={() => queue.run(buildJob)} data-testid="process">
           {actionLabel}
           {ready.length > 1 ? ` ${ready.length} images` : ''}
         </Button>
@@ -120,9 +121,10 @@ export function ImageToolShell({ tool, operation, multiple = false, actionLabel,
   );
 
   return (
-    <ToolLayout tool={tool} aside={aside || undefined} step={done.length > 0 ? 3 : ready.length > 0 ? 2 : 1} sourceFile={items[0]?.file} upload={{ accept, multiple, onFiles: add, disabled: processing }}>
+    <ToolLayout tool={tool} aside={aside || undefined} step={done.length > 0 ? 3 : ready.length > 0 ? 2 : 1} sourceFile={items[0]?.file} sourceFiles={items.map((item) => item.file)} upload={{ accept, multiple, onFiles: add, disabled: processing }}>
       {queue.notice && <ErrorAlert error={queue.notice} />}
       {items.length === 0 && <UploadZone accept={accept} multiple={multiple} onFiles={add} allowPaste />}
+      {multiple && <p className="text-sm text-muted">Up to {Math.min(MAX_IMAGE_BATCH_FILES, getLimits().batchFiles)} images per batch.</p>}
 
       {single && (
         <>

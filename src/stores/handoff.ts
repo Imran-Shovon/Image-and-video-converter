@@ -3,10 +3,10 @@
 import { create } from 'zustand';
 
 interface HandoffState {
-  file: File | null;
+  file: File | File[] | null;
   fromTool: string | null;
-  give: (file: File, fromTool: string) => void;
-  take: () => File | null;
+  give: (file: File | File[], fromTool: string) => void;
+  take: () => File | File[] | null;
 }
 
 export const useHandoff = create<HandoffState>((set, get) => ({

@@ -11,7 +11,7 @@ test('home stepper returns to upload and keeps the selected file @mobile', async
   await expect(steps.getByRole('button', { name: /Choose & edit/ })).toBeDisabled();
   await upload(page, 'photo.jpg');
   await steps.getByRole('button', { name: /Upload a file/ }).click();
-  await expect(page.getByRole('heading', { name: 'Upload an image or video' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Upload images or a video' })).toBeVisible();
   await expect(page.getByText('Selected: photo.jpg')).toBeVisible();
   await expect(steps.getByRole('button', { name: /Choose & edit/ })).toBeEnabled();
   await expect(steps.getByRole('button', { name: /Download/ })).toBeDisabled();

@@ -10,7 +10,7 @@ export function useFileHandoff(add: (files: File[]) => void) {
     queueMicrotask(() => {
       if (!active) return;
       const file = take();
-      if (file) add([file]);
+      if (file) add(Array.isArray(file) ? file : [file]);
     });
     return () => {
       active = false;

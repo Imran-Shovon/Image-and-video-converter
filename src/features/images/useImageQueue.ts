@@ -8,7 +8,7 @@ import { MediaError, toMediaError } from '@/lib/media/errors';
 import { NO_OFFSCREEN_CANVAS } from '@/lib/media/features';
 import { dedupeFilename, outputFilename } from '@/lib/media/filenames';
 import { primaryExtension } from '@/lib/media/formats';
-import { getLimits } from '@/lib/media/limits';
+import { getLimits, MAX_IMAGE_BATCH_FILES } from '@/lib/media/limits';
 import { validateFile, type ValidatedFile } from '@/lib/media/validate';
 
 export type ItemStatus = 'checking' | 'ready' | 'processing' | 'done' | 'error';
@@ -87,7 +87,7 @@ export function useImageQueue({ multiple, operation }: { multiple: boolean; oper
   const add = useCallback(
     (files: File[]) => {
       setNotice(null);
-      const limit = getLimits().batchFiles;
+      const limit = Math.min(MAX_IMAGE_BATCH_FILES, getLimits().batchFiles);
       let incoming = files;
       if (multiple) {
         const room = limit - itemsRef.current.length;
@@ -96,6 +96,7 @@ export function useImageQueue({ multiple, operation }: { multiple: boolean; oper
           incoming = files.slice(0, Math.max(0, room));
         }
       } else {
+        incoming = files.slice(0, 1);
         itemsRef.current.forEach((it) => {
           controllers.current.get(it.id)?.abort();
           revoke(it);

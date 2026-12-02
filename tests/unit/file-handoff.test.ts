@@ -14,8 +14,8 @@ vi.mock('@/lib/image-processing/engine', () => ({
 }));
 vi.mock('@/lib/media/validate', () => ({ validateFile: vi.fn() }));
 
-function Editor() {
-  const queue = useImageQueue({ multiple: false, operation: 'compressed' });
+function Editor({ multiple = false }: { multiple?: boolean }) {
+  const queue = useImageQueue({ multiple, operation: 'compressed' });
   useFileHandoff(queue.add);
   const item = queue.items[0];
   return createElement(
@@ -24,6 +24,8 @@ function Editor() {
     createElement('p', null, item?.status ?? 'empty'),
     item?.preview && createElement('img', { src: item.preview.url, alt: item.file.name }),
     createElement('button', { disabled: !item?.probe }, 'Compress'),
+    createElement('span', null, `${queue.items.length} images`),
+    queue.notice && createElement('div', { role: 'alert' }, queue.notice.detail),
   );
 }
 
@@ -101,6 +103,28 @@ describe('file handoff during Strict Mode mounting', () => {
     expect(signal?.aborted).toBe(false);
     await act(async () => root.unmount());
     expect(signal?.aborted).toBe(true);
+  });
+
+  it('hands all ten images to the batch editor once through Strict Mode replay', async () => {
+    const files = Array.from({ length: 10 }, (_, i) => new File(['image'], `photo-${i}.png`));
+    useHandoff.getState().give(files, 'home');
+    await act(async () => {
+      root.render(createElement(StrictMode, null, createElement(Editor, { multiple: true })));
+    });
+    expect(container.querySelector('span')?.textContent).toBe('10 images');
+    expect(imageEngine.inspect).toHaveBeenCalledTimes(10);
+    expect(useHandoff.getState().file).toBeNull();
+  });
+
+  it('caps the image queue at ten and explains the limit', async () => {
+    const files = Array.from({ length: 11 }, (_, i) => new File(['image'], `photo-${i}.png`));
+    useHandoff.getState().give(files, 'home');
+    await act(async () => {
+      root.render(createElement(Editor, { multiple: true }));
+    });
+    expect(container.querySelector('span')?.textContent).toBe('10 images');
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain('Up to 10 files');
+    expect(imageEngine.inspect).toHaveBeenCalledTimes(10);
   });
 
   it('releases preview URLs when the editor actually unmounts', async () => {

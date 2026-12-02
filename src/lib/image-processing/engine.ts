@@ -56,7 +56,19 @@ class ImageEngine {
         slot.busy = true;
         return slot;
       }
-      await new Promise<void>((resolve) => this.waiters.push(resolve));
+      await new Promise<void>((resolve, reject) => {
+        const wake = () => {
+          signal?.removeEventListener('abort', onAbort);
+          resolve();
+        };
+        const onAbort = () => {
+          const index = this.waiters.indexOf(wake);
+          if (index !== -1) this.waiters.splice(index, 1);
+          reject(new MediaError('CANCELLED'));
+        };
+        this.waiters.push(wake);
+        signal?.addEventListener('abort', onAbort, { once: true });
+      });
     }
   }
 
@@ -71,6 +83,10 @@ class ImageEngine {
   /** Runs a worker call; aborting terminates that worker so the work stops immediately. */
   private async call<T>(fn: (api: Comlink.Remote<ImageWorkerApi>) => Promise<T>, signal?: AbortSignal): Promise<T> {
     const slot = await this.acquire(signal);
+    if (signal?.aborted) {
+      this.releaseSlot(slot);
+      throw new MediaError('CANCELLED');
+    }
     let onAbort: (() => void) | undefined;
     const aborted = new Promise<never>((_, reject) => {
       onAbort = () => {
