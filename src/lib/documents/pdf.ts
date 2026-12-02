@@ -4,6 +4,8 @@ import { PDFDocument, StandardFonts, degrees, rgb } from 'pdf-lib';
 import { Document, Packer, Paragraph, TextRun, ImageRun } from 'docx';
 import { MediaError } from '@/lib/media/errors';
 import { checkCancelled, cleanText, DOCUMENT_PAGES, DOCX_MIME, pageNumbers } from './shared';
+import { pdfTargetBytes, type PdfTargetSize } from './shared';
+import { searchPdfTarget, PDF_TARGET_ATTEMPTS } from './target-size';
 
 GlobalWorkerOptions.workerSrc = workerUrl;
 export type PaperSize = 'original' | 'a4' | 'letter';
@@ -15,12 +17,14 @@ export interface DocumentOptions {
   paper: PaperSize;
   compression: Compression;
   wordMode: 'text' | 'images';
+  targetSize?: PdfTargetSize;
 }
 export interface DocumentResult {
   blob: Blob;
   filename: string;
   pages: number;
   notes: string[];
+  target?: { bytes: number; met: boolean };
 }
 export type Progress = (fraction: number, label: string) => void;
 const PAPER = { a4: [595.28, 841.89], letter: [612, 792] } as const;
@@ -162,6 +166,77 @@ export async function exportPdf(
   try {
     const pages = pageNumbers(options.pages, pdf.numPages);
     const notes: string[] = [];
+    const targetBytes =
+      options.action === 'compress' ? pdfTargetBytes(options.targetSize) : undefined;
+    if (targetBytes !== undefined) {
+      const canKeepOriginal = options.paper === 'original' && pages.length === pdf.numPages;
+      if (canKeepOriginal && file.size <= targetBytes)
+        return {
+          blob: file,
+          filename: outputName(file.name, 'optimized', 'pdf'),
+          pages: pages.length,
+          notes: ['The original is already within the target size and was kept unchanged.'],
+          target: { bytes: targetBytes, met: true },
+        };
+      const searched = await searchPdfTarget(
+        targetBytes,
+        async (dpi, quality, attempt) => {
+          const candidate = await PDFDocument.create();
+          for (const [index, number] of pages.entries()) {
+            checkCancelled(signal);
+            progress(
+              ((attempt - 1 + index / pages.length) / PDF_TARGET_ATTEMPTS) * 0.9,
+              `Trying target size: attempt ${attempt}, page ${index + 1} of ${pages.length}`,
+            );
+            const rendered = await renderPage(pdf, number, dpi, quality, signal);
+            const dimensions =
+              options.paper === 'original'
+                ? [rendered.width, rendered.height]
+                : PAPER[options.paper];
+            const page = candidate.addPage([dimensions[0]!, dimensions[1]!]);
+            const image = await candidate.embedJpg(await rendered.blob.arrayBuffer());
+            const scale = Math.min(
+              dimensions[0]! / rendered.width,
+              dimensions[1]! / rendered.height,
+            );
+            page.drawImage(image, {
+              x: (dimensions[0]! - rendered.width * scale) / 2,
+              y: (dimensions[1]! - rendered.height * scale) / 2,
+              width: rendered.width * scale,
+              height: rendered.height * scale,
+            });
+          }
+          checkCancelled(signal);
+          return new Blob(
+            [(await candidate.save({ useObjectStreams: true })) as Uint8Array<ArrayBuffer>],
+            { type: 'application/pdf' },
+          );
+        },
+        signal,
+      );
+      let blob = searched.best.blob;
+      notes.push(
+        'Target-size compression adjusts image quality and resolution. Pages become images; text search, selection, links and form fields are removed.',
+      );
+      if (canKeepOriginal && file.size < blob.size) {
+        blob = file;
+        notes.length = 0;
+        notes.push(
+          'The original was smaller than every compression attempt and was kept unchanged.',
+        );
+      }
+      if (blob.size > targetBytes)
+        notes.push(
+          'The target could not be reached within the quality and resolution limits. This is the smallest result found; try a larger target or fewer pages.',
+        );
+      return {
+        blob,
+        filename: outputName(file.name, 'optimized', 'pdf'),
+        pages: pages.length,
+        notes,
+        target: { bytes: targetBytes, met: blob.size <= targetBytes },
+      };
+    }
     if (options.action === 'word' || options.action === 'text') {
       const sections: ConstructorParameters<typeof Document>[0]['sections'][number][] = [];
       const texts: string[] = [];

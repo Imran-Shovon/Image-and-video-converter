@@ -133,6 +133,64 @@ test('compresses a scanned PDF and reports a real reduction', async ({ page }) =
   await expect(page.getByTestId('document-result')).toContainText('smaller');
 });
 
+test('compresses a PDF below a custom KB limit and verifies the downloaded byte size @mobile', async ({
+  page,
+}) => {
+  await page.goto('/document');
+  await page.getByTestId('file-input').setInputFiles(await pdfFile(1, true));
+  await page.getByRole('switch', { name: 'Target file size', exact: true }).click();
+  await page.getByLabel('Target size', { exact: true }).fill('60');
+  await run(page);
+  await expect(page.getByTestId('document-result')).toContainText('Target size reached');
+  const result = await download(page);
+  expect(result.bytes.length).toBeLessThanOrEqual(60_000);
+  expect((await PDFDocument.load(result.bytes)).getPageCount()).toBe(1);
+  await expect(page.getByTestId('document-result')).toContainText('60 KB');
+});
+
+test('supports MB targets and keeps an original that already fits', async ({ page }) => {
+  const input = await pdfFile(1);
+  await page.goto('/document');
+  await page.getByTestId('file-input').setInputFiles(input);
+  await page.getByRole('switch', { name: 'Target file size', exact: true }).click();
+  await page.getByLabel('Target unit', { exact: true }).selectOption('MB');
+  await expect(page.getByLabel('Target size', { exact: true })).toHaveValue('0.5');
+  await page.getByLabel('Target size', { exact: true }).fill('1');
+  await run(page);
+  await expect(page.getByTestId('document-result')).toContainText('kept unchanged');
+  expect((await download(page)).bytes.equals(input.buffer)).toBe(true);
+});
+
+test('reports an unreachable PDF target without calling it a success', async ({ page }) => {
+  await page.goto('/document');
+  await page.getByTestId('file-input').setInputFiles(await pdfFile(1));
+  await page.getByRole('switch', { name: 'Target file size', exact: true }).click();
+  await page.getByLabel('Target size', { exact: true }).fill('0.01');
+  await run(page);
+  await expect(page.getByTestId('document-result')).toContainText(
+    'Target size could not be reached',
+  );
+  await expect(page.getByTestId('document-result')).toContainText('Over target');
+  expect((await download(page)).bytes.length).toBeGreaterThan(10);
+});
+
+test('validates empty or excessive targets and supports cancelling a target search', async ({
+  page,
+}) => {
+  await page.goto('/document');
+  await page.getByTestId('file-input').setInputFiles(await pdfFile(2, true));
+  await page.getByRole('switch', { name: 'Target file size', exact: true }).click();
+  await page.getByLabel('Target size', { exact: true }).fill('');
+  await expect(page.getByTestId('document-process')).toBeDisabled();
+  await page.getByLabel('Target size', { exact: true }).fill('100001');
+  await expect(page.getByTestId('document-process')).toBeDisabled();
+  await page.getByLabel('Target size', { exact: true }).fill('1');
+  await page.getByTestId('document-process').click();
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await expect(page.getByTestId('document-process')).toBeEnabled();
+  await expect(page.getByTestId('document-result')).toHaveCount(0);
+});
+
 test('lossless optimization keeps the original when it is already smaller', async ({ page }) => {
   const input = await pdfFile(1);
   const optimized = await PDFDocument.load(input.buffer);

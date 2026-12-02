@@ -4,6 +4,21 @@ export const DOCUMENT_BYTES = 25_000_000;
 export const DOCUMENT_PAGES = 100;
 export const DOCUMENT_TEXT = 2_000_000;
 export const DOCX_MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+export interface PdfTargetSize {
+  value: number;
+  unit: 'KB' | 'MB';
+}
+
+export function pdfTargetBytes(target?: PdfTargetSize): number | undefined {
+  if (!target) return undefined;
+  const bytes = Math.floor(target.value * (target.unit === 'MB' ? 1_000_000 : 1000));
+  if (!Number.isFinite(bytes) || bytes < 1 || bytes > 100_000_000)
+    throw new MediaError(
+      'INVALID_SETTINGS',
+      'Enter a target file size greater than zero and no larger than 100 MB.',
+    );
+  return bytes;
+}
 
 export function checkCancelled(signal?: AbortSignal) {
   if (signal?.aborted) throw new MediaError('CANCELLED');

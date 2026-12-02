@@ -2,7 +2,15 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Download, FileText, RotateCcw, X } from 'lucide-react';
 import { toolById } from '@/features/tools';
 import { useFileHandoff } from '@/hooks/useFileHandoff';
-import { Alert, Button, Card, Field, Select } from '@/components/ui/primitives';
+import {
+  Alert,
+  Button,
+  Card,
+  Field,
+  Select,
+  NumberInput,
+  Switch,
+} from '@/components/ui/primitives';
 import { ToolLayout } from '@/components/tool/ToolLayout';
 import { UploadZone } from '@/components/tool/UploadZone';
 import { ErrorAlert } from '@/components/tool/ErrorAlert';
@@ -14,7 +22,7 @@ import { formatBytes, sizeChange } from '@/lib/media/sizes';
 import { validateFile } from '@/lib/media/validate';
 import { MediaError } from '@/lib/media/errors';
 import { readWord, validateDocument } from '@/lib/documents/word';
-import { checkCancelled, documentError, pageNumbers } from '@/lib/documents/shared';
+import { checkCancelled, documentError, pageNumbers, pdfTargetBytes } from '@/lib/documents/shared';
 import {
   exportPdf,
   exportWord,
@@ -187,6 +195,14 @@ export default function DocumentPage() {
         ? 'small'
         : null;
   let pageError: string | null = null;
+  let targetError: string | null = null;
+  if (options.action === 'compress') {
+    try {
+      pdfTargetBytes(options.targetSize);
+    } catch (e) {
+      targetError = e instanceof Error ? e.message : 'Invalid target size';
+    }
+  }
   if (pdf && input) {
     try {
       pageNumbers(options.pages, input.pages);
@@ -234,6 +250,60 @@ export default function DocumentPage() {
           </Field>
         )}
         {options.action === 'compress' && (
+          <Switch
+            label="Target file size"
+            checked={!!options.targetSize}
+            onChange={(enabled) =>
+              update({ targetSize: enabled ? { value: 500, unit: 'KB' } : undefined })
+            }
+            disabled={busy}
+            hint="Automatically adjust quality and resolution to try to stay under your limit."
+          />
+        )}
+        {options.action === 'compress' && options.targetSize && (
+          <div className="flex flex-col gap-3">
+            <div className="grid grid-cols-[minmax(0,1fr)_100px] items-start gap-2">
+              <NumberInput
+                label="Target size"
+                value={options.targetSize.value || ''}
+                min={0}
+                step={0.01}
+                disabled={busy}
+                invalid={!!targetError}
+                onChange={(value) =>
+                  update({
+                    targetSize: { ...options.targetSize!, value: value === '' ? 0 : value },
+                  })
+                }
+              />
+              <Select
+                label="Target unit"
+                value={options.targetSize.unit}
+                disabled={busy}
+                options={[
+                  { value: 'KB', label: 'KB' },
+                  { value: 'MB', label: 'MB' },
+                ]}
+                onChange={(unit) =>
+                  update({
+                    targetSize: {
+                      value:
+                        (options.targetSize!.value *
+                          (options.targetSize!.unit === 'MB' ? 1_000_000 : 1000)) /
+                        (unit === 'MB' ? 1_000_000 : 1000),
+                      unit,
+                    },
+                  })
+                }
+              />
+            </div>
+            <p className="text-xs text-muted">
+              1 MB = 1,000 KB. Smaller targets may reduce readability. If the limit cannot be
+              reached, the smallest result found is offered with a clear notice.
+            </p>
+          </div>
+        )}
+        {options.action === 'compress' && !options.targetSize && (
           <Select
             label="Compression"
             value={options.compression}
@@ -246,12 +316,13 @@ export default function DocumentPage() {
             ]}
           />
         )}
-        {options.action === 'compress' && options.compression !== 'lossless' && (
-          <Alert tone="warning">
-            Pages become compressed images. Text search, selection, links and form fields are
-            removed.
-          </Alert>
-        )}
+        {options.action === 'compress' &&
+          (options.targetSize || options.compression !== 'lossless') && (
+            <Alert tone="warning">
+              Pages become compressed images. Text search, selection, links and form fields are
+              removed.
+            </Alert>
+          )}
         {pdf && options.action === 'word' && (
           <Select
             label="Word export"
@@ -291,6 +362,7 @@ export default function DocumentPage() {
           </Alert>
         )}
         {pageError && <Alert tone="warning">{pageError}</Alert>}
+        {targetError && <Alert tone="warning">{targetError}</Alert>}
       </Card>
       <Card>
         {busy ? (
@@ -309,12 +381,14 @@ export default function DocumentPage() {
             size="lg"
             data-testid="document-process"
             onClick={() => void run()}
-            disabled={!!pageError}
+            disabled={!!pageError || !!targetError}
           >
             {options.action === 'compress'
-              ? options.compression === 'lossless'
-                ? 'Optimize PDF'
-                : 'Compress PDF'
+              ? options.targetSize
+                ? 'Compress to target size'
+                : options.compression === 'lossless'
+                  ? 'Optimize PDF'
+                  : 'Compress PDF'
               : options.action === 'text'
                 ? 'Extract text'
                 : 'Convert document'}
@@ -398,12 +472,18 @@ export default function DocumentPage() {
         <section
           ref={resultRef}
           tabIndex={-1}
-          className={`flex flex-col gap-4 rounded-xl border ${littleReduction ? 'border-border' : 'border-success/30'} bg-surface p-5 outline-none`}
+          className={`flex flex-col gap-4 rounded-xl border ${littleReduction || result.target?.met === false ? 'border-border' : 'border-success/30'} bg-surface p-5 outline-none`}
           data-testid="document-result"
           aria-label="Document ready"
         >
           <h2 className="text-lg font-semibold">
-            {littleReduction ? 'Little or no size reduction' : 'Your document is ready'}
+            {result.target
+              ? result.target.met
+                ? 'Target size reached'
+                : 'Target size could not be reached'
+              : littleReduction
+                ? 'Little or no size reduction'
+                : 'Your document is ready'}
           </h2>
           <p className="break-all text-sm">{result.filename}</p>
           <div className="flex flex-wrap gap-3 text-sm">
@@ -423,12 +503,19 @@ export default function DocumentPage() {
               </span>
             )}
           </div>
+          {result.target && (
+            <Alert tone={result.target.met ? 'success' : 'warning'}>
+              Requested maximum: {formatBytes(result.target.bytes)} · Actual output:{' '}
+              {formatBytes(result.blob.size)} ·{' '}
+              {result.target.met ? 'Within target' : 'Over target — smallest result found'}
+            </Alert>
+          )}
           {result.notes.map((note) => (
             <p key={note} className="text-sm text-muted">
               {note}
             </p>
           ))}
-          {littleReduction && (
+          {littleReduction && !result.target && (
             <Alert tone="info">
               {strongerCompression
                 ? 'This setting barely reduced the file size. Stronger compression reduces image quality and removes text search, links and form fields.'
